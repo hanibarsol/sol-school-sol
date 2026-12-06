@@ -435,6 +435,7 @@
   #app[data-mode="game"] #btnDraw,
   #app[data-mode="game"] #btnPlay,
   #app[data-mode="game"] #btnQuiz,
+  #app[data-mode="game"] #btnRead,
   #app[data-mode="game"] .tempo{display:none;}
   #app[data-mode="game"] #btnG1,
   #app[data-mode="game"] #btnG2,
@@ -519,6 +520,7 @@
   #app[data-mode="draw"] #btnDraw,
   #app[data-mode="draw"] #btnPlay,
   #app[data-mode="draw"] #btnQuiz,
+  #app[data-mode="draw"] #btnRead,
   #app[data-mode="draw"] .tempo{display:none;}
   #app[data-mode="draw"] #btnStep,
   #app[data-mode="draw"] #btnMusic,
@@ -966,9 +968,108 @@
   .qdots{display:flex;gap:5px;}
   .qdots i{width:20px;height:20px;border-radius:50%;background:var(--purple);display:block;}
 
+  /* ---------- the reading sheet ---------- */
+  /* the whole sheet lives inside one screen and never scrolls: a class reads
+     it off a projector, and a line that slides away mid reading loses them */
+  #read{display:none;position:fixed;inset:0;z-index:60;background:var(--white);
+        overflow:hidden;padding:12px 14px 14px;}
+  #read.show{display:flex;flex-direction:column;}
+  .rtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+        justify-content:space-between;max-width:1700px;margin:0 auto 8px;}
+  .rhead{display:flex;align-items:baseline;gap:12px;}
+  .rtitle{font-size:clamp(20px,3vw,32px);font-weight:800;color:var(--purple);}
+  .rsub{font-size:clamp(13px,1.6vw,18px);color:var(--text-soft);}
+  .rtools{display:flex;gap:8px;flex-wrap:wrap;}
+  .rpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+         max-width:1700px;margin:0 auto 4px;}
+  .rpick b{font-family:"Fredoka","Heebo",sans-serif;font-weight:600;
+           color:var(--purple);font-size:clamp(13px,1.5vw,17px);}
+  .rchip{font-family:"Fredoka","Heebo",sans-serif;font-weight:600;
+         font-size:clamp(13px,1.5vw,17px);border:3px solid var(--fill);
+         background:var(--white);color:var(--text-soft);
+         border-radius:999px;padding:3px 14px;cursor:pointer;}
+  .rchip.on{border-color:var(--teal);color:var(--purple);
+            box-shadow:0 0 0 4px rgba(24,158,138,.18);}
+  .rcount{font-family:"Fredoka","Heebo",sans-serif;font-weight:600;
+          font-size:clamp(22px,2.6vw,32px);color:var(--now-deep);
+          min-width:34px;text-align:center;}
+  .rhint{color:var(--text-soft);font-size:clamp(12px,1.3vw,15px);}
+  /* the choosers are set once and then only take height away from the
+     lines, so they fold away and the sheet gets the room */
+  #rsettings{display:none;}
+  #rsettings.open{display:block;}
+  /* the lines share out whatever height is left, so fewer lines means bigger
+     notes on their own: the number of lines is the size */
+  .rsheet{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+          width:100%;max-width:1700px;margin:0 auto;}
+  .rline{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;}
+  .rstaff{display:block;height:100%;width:auto;max-width:100%;}
+  /* the water belongs to the piano, and nothing here is clicked */
+  .rstaff .water,.rstaff .water-top{display:none;}
+  .rstaff .note{cursor:default;}
+  /* the ring that marks the beat reaches past the bottom of the frame on a
+     low note. let it draw outside rather than lose its lower half, and
+     rather than shrink every line to make room for it. */
+  .rstaff{overflow:visible;}
+  .rnum{font-family:"Fredoka","Heebo",sans-serif;font-weight:600;font-size:88px;
+        fill:var(--purple);text-anchor:middle;cursor:pointer;}
+  .rnum:hover{fill:var(--teal);}
+  .rhit{fill:transparent;cursor:pointer;}
+  .rline.now .rnum{fill:var(--teal);}
+  /* a screen taller than it is wide is too narrow to share the height out:
+     there the line fills the width and the sheet scrolls like a page.
+     the shape of the screen is decided in the script and written here as a
+     class, because a media query asking about orientation answers for the
+     window and not for the page. */
+  #read.tall{overflow:auto;}
+  #read.tall.show{display:block;}
+  #read.tall .rsheet{display:block;}
+  #read.tall .rline{display:block;}
+  #read.tall .rstaff{height:auto;width:100%;margin:0 auto;}
+  /* while the clicker runs the screen belongs to the notes: everything that
+     is only there to set the sheet up steps aside, and the lines take the
+     room it leaves. one small button stays in the corner, and a touch
+     anywhere on the sheet stops just as well. */
+  #read.playing .rtop,
+  #read.playing #rsettings,
+  #read.playing .rpick{display:none;}
+  /* fixed and not absolute: on a phone the sheet scrolls, and the way out
+     must not scroll away with it */
+  .rplay{display:none;position:fixed;top:10px;left:14px;right:auto;
+         align-items:center;gap:10px;z-index:2;}
+  #read.playing .rplay{display:flex;}
+  #read.squat .rplay{top:6px;left:10px;}
+  /* upright, the line runs the whole width and would sit under the
+     button: keep a strip of room for it */
+  #read.tall.playing{padding-top:56px;}
+
+  /* a short screen, a tablet lying down: the buttons make room for the lines */
+  #read.squat{padding:6px 10px 10px;}
+  #read.squat .rtop{margin-bottom:4px;}
+  #read.squat .rpick{margin-bottom:2px;}
+  #read.squat .rtitle{font-size:19px;}
+  #read.squat .rsub{font-size:12px;}
+  #read.squat .rhint{display:none;}
+  #read.squat .pill{font-size:14px;padding:.35em .9em;}
+  #read.squat .tempo button{font-size:14px;}
+  #read.squat .rchip{font-size:13px;padding:2px 10px;}
+
   @media print{
     @page{size:A4 portrait;margin:9mm;}
-    body > *:not(#quiz){display:none !important;}
+    body:not(.readopen) > *:not(#quiz){display:none !important;}
+    /* while the reading sheet is open it is the page that prints */
+    body.readopen > *:not(#read){display:none !important;}
+    body.readopen #read{position:static !important;display:block !important;
+                        padding:0;overflow:visible;}
+    .rtools,.rpick,.rplay{display:none !important;}
+    .rsheet{display:block;max-width:none;}
+    /* on paper the screen's height means nothing: fit the lines to the sheet.
+       67mm is a line at the full width of A4, and the division keeps even
+       five lines on one page. */
+    .rline{display:block;break-inside:avoid;text-align:center;}
+    .rstaff{height:min(67mm, calc(252mm / var(--rows, 4)));width:auto;
+            max-width:100%;margin:0 auto;}
+
     #quiz{position:static !important;display:block !important;padding:0;overflow:visible;}
     .qtools{display:none !important;}
     .qsheet{grid-template-columns:1fr 1fr;gap:4mm;max-width:none;}
@@ -1110,6 +1211,7 @@
     <button id="btnDraw" class="pill">עַכְשָׁו מְצַיְּרִים</button>
     <button id="btnPlay" class="pill">בּוֹאוּ נְשַׂחֵק</button>
     <button id="btnQuiz" class="pill">דַּף סִכּוּם</button>
+    <button id="btnRead" class="pill">דַּף קְרִיאָה</button>
     <button id="btnG1" class="pill">כֵּן אוֹ לֹא</button>
     <button id="btnG2" class="pill">תִּפְסוּ אֶת סוֹל</button>
     <button id="btnG3" class="pill">אֵיזֶה אֹרֶךְ?</button>
@@ -1203,6 +1305,43 @@
     </div>
     <div class="qsheet" id="qsheet"></div>
   </div>
+
+  <div id="read" dir="rtl" role="dialog" aria-modal="true" aria-label="דַּף קְרִיאָה">
+    <div class="rplay">
+      <button id="rStop" class="pill" type="button">עֲצִירָה</button>
+      <span class="rcount" id="rcount"></span>
+    </div>
+    <div class="rtop">
+      <div class="rhead">
+        <span class="rtitle">דַּף קְרִיאָה</span>
+        <span class="rsub">הַשֵּׁם שֶׁלִּי: ______________</span>
+      </div>
+      <div class="rtools">
+        <button id="rSet" class="pill dim" type="button">הַגְדָּרוֹת</button>
+        <button id="rNew" class="pill" type="button">דַּף חָדָשׁ</button>
+        <button id="rPrint" class="pill" type="button">הַדְפָּסָה</button>
+        <button id="rClose" class="pill dim" type="button">סְגִירָה</button>
+      </div>
+    </div>
+    <div id="rsettings">
+      <div class="rpick"><b>תָּוֵי הַקְּרִיאָה:</b><span id="rpickNotes"></span></div>
+      <div class="rpick"><b>אֳרָכִים:</b><span id="rpickDurs"></span>
+        <b>שׁוּרוֹת בַּמָּסָךְ:</b><span id="rpickRows"></span></div>
+    </div>
+    <div class="rpick">
+      <button id="rgo" class="pill" type="button">קְלִיקֶר</button>
+      <b>מְהִירוּת:</b>
+      <div class="tempo" role="group" aria-label="מְהִירוּת הַקְּלִיקֶר">
+        <button data-bpm="1000" aria-pressed="true">אִטִּי</button>
+        <button data-bpm="750"  aria-pressed="false">בֵּינוֹנִי</button>
+        <button data-bpm="600"  aria-pressed="false">מָהִיר</button>
+      </div>
+      <button id="rTones" class="rchip on" type="button">עִם הַצְּלִילִים</button>
+      <span class="rhint">אֶפְשָׁר לִלְחֹץ עַל מִסְפַּר הַשּׁוּרָה כְּדֵי לִקְרֹא אוֹתָהּ לְבַד</span>
+    </div>
+    <div class="rsheet" id="rsheet"></div>
+  </div>
+
 
   <div id="namebox" role="dialog" aria-modal="true">
     <div class="namecard">
@@ -2479,14 +2618,23 @@
       Array.prototype.forEach.call(document.querySelectorAll(".tempo:not(#value) button"), function(o){
         o.setAttribute("aria-pressed", "false");
       });
-      b.setAttribute("aria-pressed", "true");
       bpmMs = Number(b.dataset.bpm);
+      Array.prototype.forEach.call(document.querySelectorAll(".tempo:not(#value) button"), function(o){
+        if(Number(o.dataset.bpm) === bpmMs){ o.setAttribute("aria-pressed", "true"); }
+      });
       saveState();
       if(running()){ stopClicker(); startClicker(); }
+      if(rLive){ rStop(); }
     });
   });
 
   document.addEventListener("keydown", function(e){
+    /* while the reading sheet is up it owns the keys */
+    if(rOpen){
+      if(e.key === "Escape"){ if(rLive){ rStop(); } else { closeRead(); } return; }
+      if(e.key === " "){ e.preventDefault(); rStart(null); return; }
+      return;
+    }
     if((e.key === "Delete" || e.key === "Backspace") && selIdx >= 0 && !inGame() && !inDraw()){
       e.preventDefault();
       deleteNote(selIdx);
@@ -4222,6 +4370,284 @@
     quizEl.classList.remove("show");
     qShown = false;
   }
+
+  /* ---------------- the reading sheet ----------------
+     Four staves of notes drawn at random from the notes of this lesson, for a
+     class that reads faster than one row can hold. It borrows the lesson's own
+     buildNote, tick, tone and bpmMs, so the sheet sounds and looks like the
+     lesson it sits in. */
+  var readEl  = document.getElementById("read");
+  /* it has to sit on the body itself, like the summary sheet: the printing
+     rule keeps one child of the body and hides the rest */
+  document.body.appendChild(readEl);
+  var rSheetEl = document.getElementById("rsheet");
+  var rCountEl = document.getElementById("rcount");
+  var rGoEl    = document.getElementById("rgo");
+  var rTonesEl = document.getElementById("rTones");
+  /* two lines fill a projector screen at the size a class can read from the
+     back of the room, and nothing has to scroll while they read */
+  var R_ROWS = 2, R_BARS = 3, R_PER = 4, RX0 = 470, RBW = 190;
+  var RX1 = RX0 + R_BARS * R_PER * RBW;
+  var rKeys = (typeof KEYS !== "undefined" && KEYS.length) ? KEYS.slice() : [LESSON];
+  var rDurs = ["quarter", "half", "whole"];
+  var rLines = [];                 /* per line: its notes, in reading order */
+  var rOpen = false, rLive = false;
+  var rTimer = 0, rSeq = [], rAt = -1, rLeft = 0, rTones = true;
+
+  function rPick(a){ return a[Math.floor(Math.random() * a.length)]; }
+
+  /* a bar is always four beats: a length is only drawn if it still fits */
+  function rBar(){
+    var left = R_PER, out = [];
+    while(left > 0){
+      var can = rDurs.filter(function(d){ return beatsOf({dur:d}) <= left; });
+      /* quarters carry the bar, the long notes are the surprise in it */
+      var bag = [];
+      can.forEach(function(d){
+        var n = d === "quarter" ? 5 : (d === "half" ? 3 : 2);
+        for(var i = 0; i < n; i++){ bag.push(d); }
+      });
+      var d = rPick(bag.length ? bag : can);
+      out.push({key:rPick(rKeys), dur:d});
+      left -= beatsOf({dur:d});
+    }
+    return out;
+  }
+
+  function rBuild(){
+    rStop();
+    rSheetEl.innerHTML = "";
+    rLines = [];
+    readEl.style.setProperty("--rows", R_ROWS);   /* the printed page divides by it */
+    for(var r = 0; r < R_ROWS; r++){
+      var line = [];
+      rLines.push(line);
+      var wrap = document.createElement("div");
+      wrap.className = "rline";
+      /* the frame reaches left of the clef so the line's number has a place of
+         its own, and the staff lines start inside the clef: the clef is a
+         photograph that carries its own line segments, and a line that begins
+         to its right leaves those segments hanging on their own */
+      var s = svg("svg", {"class":"rstaff",
+        viewBox:"-110 55 " + (RX1 + 20 + 110) + " 1005",
+        preserveAspectRatio:"xMidYMid meet", "aria-hidden":"true"});
+      LINES.forEach(function(y){
+        s.appendChild(svg("line", {x1:165, y1:y, x2:RX1 + 10, y2:y,
+          stroke:"#000", "stroke-width":14}));
+      });
+      s.appendChild(svg("use", {href:"#clefWrap"}));
+      for(var b = 0; b <= R_BARS; b++){
+        var bx = RX0 + b * R_PER * RBW;
+        s.appendChild(svg("line", {x1:bx, y1:LINES[0], x2:bx, y2:LINES[4],
+          stroke:"#000", "stroke-width":7, "stroke-linecap":"round"}));
+      }
+      for(var b2 = 0; b2 < R_BARS; b2++){
+        var bar = rBar(), at = 0;
+        for(var i = 0; i < bar.length; i++){
+          var n = beatsOf({dur:bar[i].dur});
+          var x = RX0 + b2 * R_PER * RBW + (at + n / 2) * RBW;
+          at += n;
+          var g = buildNote(bar[i].key, x, bar[i].dur);
+          g.classList.add("on");
+          s.appendChild(g);
+          line.push({el:g, key:bar[i].key, beats:n, row:r});
+        }
+      }
+      var num = svg("text", {"class":"rnum", x:-45, y:605});
+      num.textContent = String(r + 1);
+      s.appendChild(num);
+      var hit = svg("rect", {"class":"rhit", x:-110, y:300, width:150, height:460});
+      s.appendChild(hit);
+      (function(idx){
+        function go(e){ e.preventDefault(); rStart(idx); }
+        num.addEventListener("click", go);
+        hit.addEventListener("click", go);
+      })(r);
+      wrap.appendChild(s);
+      rSheetEl.appendChild(wrap);
+    }
+  }
+
+  function rClear(){
+    var all = rSheetEl.querySelectorAll(".note.beat");
+    for(var i = 0; i < all.length; i++){ all[i].classList.remove("beat"); }
+    var rows = rSheetEl.querySelectorAll(".rline.now");
+    for(var j = 0; j < rows.length; j++){ rows[j].classList.remove("now"); }
+  }
+  var rAtRow = -1;
+  function rMark(n){
+    rClear();
+    n.el.classList.add("beat");
+    var row = rSheetEl.children[n.row];
+    if(row){
+      row.classList.add("now");
+      /* at a large size a line can be off the screen: bring it over when the
+         clicker moves to it, and never while it is already reading one */
+      if(n.row !== rAtRow && row.scrollIntoView){
+        row.scrollIntoView({block:"center"});
+      }
+    }
+    rAtRow = n.row;
+  }
+  function rStop(){
+    if(rTimer){ clearInterval(rTimer); rTimer = 0; }
+    rLive = false; rSeq = []; rAt = -1; rLeft = 0; rAtRow = -1;
+    releaseLast();
+    if(rCountEl){ rCountEl.textContent = ""; }
+    if(rGoEl){ rGoEl.classList.remove("live"); rGoEl.textContent = "קְלִיקֶר"; }
+    readEl.classList.remove("playing");
+    if(rSheetEl){ rClear(); }
+  }
+  function rStep(){
+    /* a whole note keeps the pulse for four beats before anything moves on */
+    if(rAt >= 0 && rLeft > 0){ rLeft--; tick(false); return; }
+    rAt++;
+    if(rAt >= rSeq.length){ rStop(); return; }
+    var n = rSeq[rAt];
+    rLeft = n.beats - 1;
+    rMark(n);
+    tick(rAt === 0);
+    /* the click and the note sound together, for as long as the note lasts */
+    if(rTones){ tone(NOTES[n.key].freq, Math.min(3.6, n.beats * bpmMs / 1000 * HOLD_FRACTION)); }
+  }
+  function rStart(row){
+    var was = rLive;
+    rStop();
+    if(was && row == null){ return; }      /* the button is also the stop */
+    audio();
+    rSeq = [];
+    if(row == null){
+      for(var i = 0; i < rLines.length; i++){
+        for(var j = 0; j < rLines[i].length; j++){ rSeq.push(rLines[i][j]); }
+      }
+    }else{
+      rSeq = rLines[row].slice();
+    }
+    if(!rSeq.length){ return; }
+    rLive = true;
+    /* the sheet clears itself: nothing above the lines while a class reads */
+    readEl.classList.add("playing");
+    rGoEl.classList.add("live");
+    rGoEl.textContent = "עֲצִירָה";
+    /* four beats of preparation, heard and seen, before the notes start */
+    var n = 0;
+    var fire = function(){
+      n++;
+      if(n <= 4){ rCountEl.textContent = String(n); tick(n === 1); return; }
+      clearInterval(rTimer); rTimer = 0;
+      rCountEl.textContent = "";
+      rAt = -1; rLeft = 0;
+      rStep();                              /* the first note lands after "4" */
+      rTimer = setInterval(rStep, bpmMs);
+    };
+    fire();
+    rTimer = setInterval(fire, bpmMs);
+  }
+
+  /* the choosers: which notes take part, and which lengths */
+  (function(){
+    var pn = document.getElementById("rpickNotes");
+    var pd = document.getElementById("rpickDurs");
+    ["do", "re", "mi", "fa", "sol", "la", "si"].forEach(function(k){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "rchip" + (rKeys.indexOf(k) !== -1 ? " on" : "");
+      b.textContent = NOTES[k].he;
+      b.addEventListener("click", function(){
+        var i = rKeys.indexOf(k);
+        if(i === -1){ rKeys.push(k); }
+        else if(rKeys.length > 1){ rKeys.splice(i, 1); }
+        b.classList.toggle("on", rKeys.indexOf(k) !== -1);
+        rBuild();
+      });
+      pn.appendChild(b);
+    });
+    var DU = {quarter:"רֶבַע", half:"חֲצִי", whole:"שָׁלֵם"};
+    ["quarter", "half", "whole"].forEach(function(d){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "rchip" + (rDurs.indexOf(d) !== -1 ? " on" : "");
+      b.textContent = DU[d];
+      b.addEventListener("click", function(){
+        var i = rDurs.indexOf(d);
+        if(i === -1){ rDurs.push(d); }
+        else if(rDurs.length > 1){ rDurs.splice(i, 1); }
+        b.classList.toggle("on", rDurs.indexOf(d) !== -1);
+        rBuild();
+      });
+      pd.appendChild(b);
+    });
+    var pr = document.getElementById("rpickRows");
+    [2, 3, 4].forEach(function(k){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "rchip" + (k === R_ROWS ? " on" : "");
+      b.textContent = String(k);
+      b.addEventListener("click", function(){
+        R_ROWS = k;
+        Array.prototype.forEach.call(pr.querySelectorAll(".rchip"), function(o){
+          o.classList.remove("on"); });
+        b.classList.add("on");
+        rBuild();
+      });
+      pr.appendChild(b);
+    });
+  })();
+
+  /* which shape the screen is, measured and not guessed: a media query asking
+     about orientation answers for the window, not for the page */
+  function rShape(){
+    readEl.classList.toggle("tall", window.innerHeight > window.innerWidth);
+    readEl.classList.toggle("squat", window.innerHeight <= 560 && window.innerWidth > window.innerHeight);
+  }
+  window.addEventListener("resize", function(){ if(rOpen){ rShape(); } });
+
+  function openRead(){
+    stopClicker();
+    stopMusic();
+    closePiano();
+    /* the speed buttons in here and the ones in the main row are one setting */
+    Array.prototype.forEach.call(readEl.querySelectorAll(".tempo button"), function(b){
+      b.setAttribute("aria-pressed", Number(b.dataset.bpm) === bpmMs ? "true" : "false");
+    });
+    rShape();
+    rBuild();
+    readEl.classList.add("show");
+    document.body.classList.add("readopen");
+    rOpen = true;
+    markDone("btnRead");
+  }
+  function closeRead(){
+    rStop();
+    readEl.classList.remove("show");
+    document.body.classList.remove("readopen");
+    rOpen = false;
+  }
+  document.getElementById("btnRead").addEventListener("click", openRead);
+  document.getElementById("rClose").addEventListener("click", closeRead);
+  document.getElementById("rSet").addEventListener("click", function(){
+    var box = document.getElementById("rsettings");
+    var on = box.classList.toggle("open");
+    document.getElementById("rSet").classList.toggle("dim", !on);
+  });
+  document.getElementById("rNew").addEventListener("click", rBuild);
+  document.getElementById("rPrint").addEventListener("click", function(){ window.print(); });
+  rGoEl.addEventListener("click", function(){ rStart(null); });
+  document.getElementById("rStop").addEventListener("click", function(){ rStop(); });
+  /* while it runs, a touch anywhere on the sheet stops it, and nothing else
+     on the sheet answers: a child leaning on a line must not restart it */
+  readEl.addEventListener("click", function(e){
+    if(!rLive){ return; }
+    e.preventDefault();
+    e.stopPropagation();
+    rStop();
+  }, true);
+  rTonesEl.addEventListener("click", function(){
+    rTones = !rTones;
+    rTonesEl.classList.toggle("on", rTones);
+    rTonesEl.textContent = rTones ? "עִם הַצְּלִילִים" : "בְּלִי הַצְּלִילִים";
+  });
+
   document.getElementById("btnQuiz").addEventListener("click", openQuiz);
   document.getElementById("qClose").addEventListener("click", closeQuiz);
   document.getElementById("qNew").addEventListener("click", qBuild);
