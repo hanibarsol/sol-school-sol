@@ -527,9 +527,15 @@
   #app[data-mode="draw"] #btnExit{display:inline-flex;}
   /* which note the demonstration draws. Only in the step where a note is
      drawn, and on a line of its own so the buttons below stay where they are. */
-  #drawPick{display:none; flex-basis:100%; justify-content:center; order:-1;
+  /* The faces and the three values share one line. They must not take a line
+     each: the staff shares the height with these rows, so a second row is paid
+     for out of the staff. */
+  #drawRow{display:none; flex-basis:100%; order:-1;
+           justify-content:center; align-items:center;
+           gap:clamp(.6rem,2vw,1.6rem); flex-wrap:wrap;}
+  #app[data-mode="draw"][data-draw="3"] #drawRow{display:flex;}
+  #drawPick{display:flex; justify-content:center;
             gap:clamp(.4rem,1.1vw,.9rem); flex-wrap:wrap;}
-  #app[data-mode="draw"][data-draw="3"] #drawPick{display:flex;}
   #drawPick button{
     display:flex; flex-direction:column; align-items:center; gap:.2rem;
     background:none; border:0; padding:.15rem; cursor:pointer;
@@ -542,8 +548,7 @@
   #drawPick button:focus-visible{outline:3px solid var(--teal); outline-offset:3px; border-radius:12px;}
   /* and which value it draws: a quarter, a half or a whole. Same row logic as
      the note faces, so the two choices read as one pair. */
-  #drawVal{display:none; flex-basis:100%; justify-content:center; order:-1;}
-  #app[data-mode="draw"][data-draw="3"] #drawVal{display:flex;}
+  #drawVal{display:flex;}
   #drawVal .vwrap{display:flex;gap:.3rem;background:var(--chrome);border-radius:999px;padding:.3rem;}
   #drawVal button{
     font-family:"Fredoka","Heebo",sans-serif;font-weight:600;
@@ -1236,8 +1241,10 @@
     <button id="btnSend" class="pill">שְׁלַח תְּשׁוּבָה</button>
     <button id="btnNext" class="pill">הַבָּא</button>
     <button id="btnGameExit" class="pill dim">יְצִיאָה</button>
-    <div id="drawPick" role="group" aria-label="אֵיזֶה תָּו לְצַיֵּר"></div>
-    <div id="drawVal" role="group" aria-label="אֵיזֶה מֶשֶׁךְ לְצַיֵּר"><span class="vwrap"><button type="button" data-val="quarter" aria-pressed="true">רֶבַע</button><button type="button" data-val="half" aria-pressed="false">חֲצִי</button><button type="button" data-val="whole" aria-pressed="false">שָׁלֵם</button></span></div>
+    <div id="drawRow">
+      <div id="drawPick" role="group" aria-label="אֵיזֶה תָּו לְצַיֵּר"></div>
+      <div id="drawVal" role="group" aria-label="אֵיזֶה מֶשֶׁךְ לְצַיֵּר"><span class="vwrap"><button type="button" data-val="quarter" aria-pressed="true">רֶבַע</button><button type="button" data-val="half" aria-pressed="false">חֲצִי</button><button type="button" data-val="whole" aria-pressed="false">שָׁלֵם</button></span></div>
+    </div>
     <button id="btnStep" class="pill">הַבָּא</button>
     <button id="btnRedraw" class="pill dim">הַדְגָּמָה שׁוּב</button>
     <button id="btnNums" class="pill dim">מִסְפּוּר הַקַּוִּים</button>
