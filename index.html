@@ -540,6 +540,20 @@
   #drawPick button[aria-pressed="true"]{color:var(--teal);}
   #drawPick button[aria-pressed="true"] .charc{box-shadow:0 0 0 5px var(--teal);}
   #drawPick button:focus-visible{outline:3px solid var(--teal); outline-offset:3px; border-radius:12px;}
+  /* and which value it draws: a quarter, a half or a whole. Same row logic as
+     the note faces, so the two choices read as one pair. */
+  #drawVal{display:none; flex-basis:100%; justify-content:center; order:-1;}
+  #app[data-mode="draw"][data-draw="3"] #drawVal{display:flex;}
+  #drawVal .vwrap{display:flex;gap:.3rem;background:var(--chrome);border-radius:999px;padding:.3rem;}
+  #drawVal button{
+    font-family:"Fredoka","Heebo",sans-serif;font-weight:600;
+    font-size:clamp(.85rem,1.4vw,1.1rem);
+    padding:.45em 1.1em;background:transparent;color:var(--text-soft);
+    border:none;border-radius:999px;cursor:pointer;transition:background .16s ease;
+  }
+  #drawVal button:hover{background:#E3EAF0;color:var(--text);}
+  #drawVal button[aria-pressed="true"]{background:var(--purple);color:var(--white);}
+  #drawVal button:focus-visible{outline:3px solid var(--teal); outline-offset:3px;}
   /* on the main row and while they draw; the games have a row of their own */
   /* The gold note. No words on it, like the headphones: the name lives in
      aria-label and title. While it is on, the whole piano writes. */
@@ -1223,6 +1237,7 @@
     <button id="btnNext" class="pill">הַבָּא</button>
     <button id="btnGameExit" class="pill dim">יְצִיאָה</button>
     <div id="drawPick" role="group" aria-label="אֵיזֶה תָּו לְצַיֵּר"></div>
+    <div id="drawVal" role="group" aria-label="אֵיזֶה מֶשֶׁךְ לְצַיֵּר"><span class="vwrap"><button type="button" data-val="quarter" aria-pressed="true">רֶבַע</button><button type="button" data-val="half" aria-pressed="false">חֲצִי</button><button type="button" data-val="whole" aria-pressed="false">שָׁלֵם</button></span></div>
     <button id="btnStep" class="pill">הַבָּא</button>
     <button id="btnRedraw" class="pill dim">הַדְגָּמָה שׁוּב</button>
     <button id="btnNums" class="pill dim">מִסְפּוּר הַקַּוִּים</button>
@@ -2231,22 +2246,29 @@
   }
 
   /* the same note, drawn as a tracing sheet */
-  function buildTraceNote(key, x){
-    var g = svg("g", {"class":"note trace", "transform":"translate(" + x + "," + STEP_Y[key] + ")"});
+  function buildTraceNote(key, x, dur){
+    dur = dur || "quarter";
+    /* the same three shapes the staff uses: a quarter is filled and has a stem,
+       a half is hollow with a stem, a whole is hollow and bare. A long note is
+       drawn larger too, exactly as it is when the piano writes it. */
+    var r   = R * (dur === "quarter" ? 1 : WHOLE_SCALE);
+    var g = svg("g", {"class":"note trace", "transform":"translate(" + x + "," +
+      (typeof noteY === "function" ? noteY(key, dur) : STEP_Y[key]) + ")"});
     g.dataset.note = key;
+    g.dataset.dur  = dur;
     var up  = STEP_Y[key] > MIDDLE;
-    var sx  = up ? (R - 8) : -(R - 8);
+    var sx  = up ? (r - 8) : -(r - 8);
     var sy2 = up ? -STEM_LEN : STEM_LEN;
-    var lx  = R + 45;
+    var lx  = r + 45;
 
     if(LEDGER[key]){ g.appendChild(svg("line", {"class":"tpl", x1:-lx, y1:0, x2:lx, y2:0})); }
-    g.appendChild(svg("circle", {"class":"tpl", r:R}));
-    g.appendChild(svg("line", {"class":"tpl", x1:sx, y1:0, x2:sx, y2:sy2}));
+    g.appendChild(svg("circle", {"class":"tpl", r:r}));
+    if(dur !== "whole"){ g.appendChild(svg("line", {"class":"tpl", x1:sx, y1:0, x2:sx, y2:sy2})); }
 
-    g.appendChild(svg("circle", {"class":"ink head", r:R}));
+    g.appendChild(svg("circle", {"class":"ink head", r:r}));
     if(LEDGER[key]){ g.appendChild(svg("line", {"class":"ink ledger", x1:-lx, y1:0, x2:lx, y2:0})); }
-    g.appendChild(svg("line", {"class":"ink stem", x1:sx, y1:0, x2:sx, y2:sy2}));
-    g.appendChild(svg("circle", {"class":"solidfill", r:R}));
+    if(dur !== "whole"){ g.appendChild(svg("line", {"class":"ink stem", x1:sx, y1:0, x2:sx, y2:sy2})); }
+    if(dur === "quarter"){ g.appendChild(svg("circle", {"class":"solidfill", r:r})); }
     return g;
   }
 
@@ -2401,6 +2423,26 @@
       b.setAttribute("aria-pressed", b.dataset.note === drawKey ? "true" : "false");
     });
   }
+
+  /* quarter, half or whole — the shape the next demonstration draws */
+  var drawValEl = document.getElementById("drawVal");
+
+  function paintDrawVal(){
+    Array.prototype.forEach.call(drawValEl.querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b.dataset.val === drawDur ? "true" : "false");
+    });
+  }
+
+  Array.prototype.forEach.call(drawValEl.querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){
+      if(busy || drawDur === b.dataset.val){ return; }
+      drawDur = b.dataset.val;
+      paintDrawVal();
+      /* a note still in dots changes shape at once; once it has been drawn,
+         the new value waits for the next note she picks */
+      if(inDraw() && !drawn[3]){ retraceLast(); }
+    });
+  });
 
   function buildKeyboard(){
     kb.innerHTML = "";
@@ -2968,7 +3010,7 @@
   function resetTrace(){
     gNotes.innerHTML = "";
     noteEls = [];
-    var g = buildTraceNote(drawKey, xs[0]);
+    var g = buildTraceNote(drawKey, xs[0], drawDur);
     g.classList.add("on");
     gNotes.appendChild(g);
     noteEls.push(g);
@@ -2978,12 +3020,23 @@
   /* the next note of the row, to the right of the one already drawn */
   function addTrace(key){
     if(noteEls.length >= maxSlots){ flash("הַחַמְשָׁה מְלֵאָה"); return false; }
-    var g = buildTraceNote(key, xs[noteEls.length]);
+    var g = buildTraceNote(key, xs[noteEls.length], drawDur);
     g.classList.add("on");
     gNotes.appendChild(g);
     noteEls.push(g);
     traced = false;
     return true;
+  }
+
+  /* a note still waiting in dots takes the new value on the spot, in its place */
+  function retraceLast(){
+    var old = noteEls[noteEls.length - 1];
+    if(!old){ return; }
+    var g = buildTraceNote(old.dataset.note, xs[noteEls.length - 1], drawDur);
+    g.classList.add("on");
+    gNotes.replaceChild(g, old);
+    noteEls[noteEls.length - 1] = g;
+    traced = false;
   }
 
   /* ---------------- drawing on the whiteboards ---------------- */
@@ -3048,6 +3101,7 @@
   /* the note the demonstration draws. It starts on the lesson's own note and
      Hani may move it to any of the seven. */
   var drawKey = LESSON;
+  var drawDur = "quarter";   /* and which of the three values it is drawn as */
 
   var DRAW_STEPS = [
     "הוֹצִיאוּ לוּחַ מָחִיק וְטוּשׁ",
@@ -3071,8 +3125,10 @@
     noteEls = [];
     /* one model note, in dots, hidden until the last step */
     drawKey = LESSON;        /* every visit opens on the note of the lesson */
+    drawDur = "quarter";     /* and on the value they met first */
     paintDrawPick();
-    placed.push({key:drawKey, dur:DUR});
+    paintDrawVal();
+    placed.push({key:drawKey, dur:drawDur});
     resetTrace();
 
     drawStage = 0;
@@ -3114,7 +3170,8 @@
         var t = gNotes.querySelector(".trace:not(.go)");
         if(t){ t.classList.add("go"); }
         setTimeout(function(){
-          if(inDraw()){ tone(NOTES[drawKey].freq, 1.2); }
+          if(inDraw()){ tone(NOTES[drawKey].freq,
+            Math.min(3.6, beatsOf({dur:drawDur}) * bpmMs / 1000 * HOLD_FRACTION)); }
           done();
         }, 2300);
       }
