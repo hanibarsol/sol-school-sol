@@ -1416,6 +1416,8 @@
      everything else — the character, the place on the staff, the name,
      the piano key, the pitch — follows from it. */
   var LESSON = "sol";
+  /* the family members spoken of as "she": אמא, the two girls, לה and the door */
+  var FEMININE = {re:true, mi:true, fa:true, la:true, si:true};
   /* Each button opens a group of films. The opening song carries two: the song
      itself, and Hani demonstrating the movements, so she can show the movements
      as many times as the class needs without performing them again each time. */
@@ -1776,7 +1778,7 @@
       again.classList.add("show");
     } else {
       var b = beatsOf(placed[Math.min(playIdx, Math.max(0, placed.length - 1))]);
-      var howLong = b === 4 ? "אַרְבַּע פְּעִימוֹת" : b === 2 ? "שְׁתֵּי פְּעִימוֹת" : "פְּעִימָה אַחַת";
+      var howLong = b === 4 ? "אַרְבַּע פְּעָמוֹת" : b === 2 ? "שְׁתֵּי פְּעָמוֹת" : "פְּעָמָה אַחַת";
       tip.textContent = noteEls.length > 1
         ? "נַגְּנוּ אֶת הַתָּוִים בָּזֶה אַחַר זֶה — עִזְבוּ כְּשֶׁתִּשְׁמְעוּ אֶת הַצְּלִיל"
         : "לַחֲצוּ עַל " + NOTES[LESSON].he + " וְהַחֲזִיקוּ " + howLong;
@@ -3711,7 +3713,7 @@
       gNotes.appendChild(ghost);
       void ghost.getBBox();
       requestAnimationFrame(function(){ ghost.classList.add("on"); });
-      headline.textContent = "זֶה לֹא " + NOTES[LESSON].he + " — הוּא גָּר כָּאן";
+      headline.textContent = "זֶה לֹא " + NOTES[LESSON].he + (FEMININE[LESSON] ? " — הִיא גָּרָה כָּאן" : " — הוּא גָּר כָּאן");
       setTimeout(function(){
         ghost.classList.add("right", "blink");
         tone(NOTES[LESSON].freq, 1.2);
@@ -3908,10 +3910,10 @@
     var beats = beatsOf({dur:gameVal});
     tone(NOTES[LESSON].freq, Math.min(3.6, beats * bpmMs / 1000 * HOLD_FRACTION));
     headline.textContent = gameVal === "whole"
-      ? "זֶה שָׁלֵם — אַרְבַּע פְּעִימוֹת"
+      ? "זֶה שָׁלֵם — אַרְבַּע פְּעָמוֹת"
       : gameVal === "half"
-        ? "זֶה חֲצִי — שְׁתֵּי פְּעִימוֹת"
-        : "זֶה רֶבַע — פְּעִימָה אַחַת";
+        ? "זֶה חֲצִי — שְׁתֵּי פְּעָמוֹת"
+        : "זֶה רֶבַע — פְּעָמָה אַחַת";
 
     if(anyRight){ cheer(); confetti(); } else { buzz(); }
     saveState();
@@ -4188,7 +4190,7 @@
     s.setAttribute("aria-hidden", "true");
     LINES.forEach(function(y){
       s.appendChild(svg("line", {x1:165, y1:y, x2:right - 20, y2:y,
-        stroke:"#111", "stroke-width":7, "stroke-linecap":"round"}));
+        stroke:"#111", "stroke-width":14, "stroke-linecap":"round"}));
     });
     s.appendChild(svg("use", {href:"#clefWrap"}));
     items.forEach(function(it, i){
@@ -4310,7 +4312,7 @@
     /* 2. how many beats */
     var v2 = qPick(["quarter", "half", "whole"]);
     var beats2 = beatsOf({dur:v2});
-    qSheet.appendChild(qCard(2, "כַּמָּה פְּעִימוֹת?", qStaff([{key:qPick(QKEYS), dur:v2}]),
+    qSheet.appendChild(qCard(2, "כַּמָּה פְּעָמוֹת?", qStaff([{key:qPick(QKEYS), dur:v2}]),
       [1, 2, 4].map(function(b){
         return {node:qDots(b), label:String(b), right:b === beats2};
       })));
@@ -4321,7 +4323,7 @@
     var wrongs = qShuffle(ALL7.filter(function(k){ return k !== k3; }));
     var opts3 = qShuffle([k3, wrongs[0], wrongs[1]]);
     /* the same face everywhere, three different lines: only one is its home */
-    qSheet.appendChild(qCard(3, "אֵיפֹה גָּר " + NOTES[k3].he + "?", null,
+    qSheet.appendChild(qCard(3, "אֵיפֹה " + (FEMININE[k3] ? "גָּרָה " : "גָּר ") + NOTES[k3].he + "?", null,
       opts3.map(function(k, i){
         var st = qStaff([{key:k}]);
         Array.prototype.forEach.call(st.querySelectorAll("use"), function(u){
