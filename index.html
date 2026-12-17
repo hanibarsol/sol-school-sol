@@ -234,6 +234,18 @@
   .staff-line{stroke:var(--ink);stroke-width:14;}
   /* finer than the staff itself, so it divides without competing */
   #barline{stroke:var(--ink);stroke-width:7;}
+  /* The meter, in the gap between the clef and the first note. Built from the
+     three strokes a child writes, so the sign on the board and the sign on the
+     screen are the same shape. */
+  #timeSig line{stroke:var(--ink);stroke-width:26;stroke-linecap:round;}
+  /* in the drawing lesson the meter waits for its own step, like the clef */
+  #timeSig{transition:opacity .45s ease;}
+  #app[data-mode="draw"] #timeSig{opacity:0;}
+  #app[data-mode="draw"][data-draw="3"] #timeSig,
+  #app[data-mode="draw"][data-draw="4"] #timeSig{opacity:1;}
+  #timeGuide{display:none;}
+  #timeGuide line{stroke:var(--fill);stroke-width:26;stroke-linecap:round;
+                  stroke-dasharray:13 15;}
   /* the drawing lesson is about the staff and the clef, not about measures */
   #app[data-mode="draw"] #barline{display:none;}
   .ledger{stroke:var(--ink);stroke-width:14;}
@@ -320,7 +332,8 @@
   }
   #app[data-mode="draw"][data-draw="1"] #guideLines,
   #app[data-mode="draw"][data-draw="2"] #guideLines,
-  #app[data-mode="draw"][data-draw="3"] #guideLines{display:block;}
+  #app[data-mode="draw"][data-draw="3"] #guideLines,
+  #app[data-mode="draw"][data-draw="4"] #guideLines{display:block;}
   /* the dotted line to copy, and the black line that fills it in */
   #clefDrawing{display:none;}
   #clefGuidePath{
@@ -342,7 +355,7 @@
   #marker .grip{fill:var(--teal);}
 
   #app[data-mode="draw"] #notes{opacity:0;transition:opacity .3s ease;}
-  #app[data-mode="draw"][data-draw="3"] #notes{opacity:1;}
+  #app[data-mode="draw"][data-draw="4"] #notes{opacity:1;}
 
   /* ---------- team scoreboard ---------- */
   #score{display:none;gap:.45rem;align-items:center;}
@@ -509,7 +522,7 @@
 
   /* the footer becomes a toolbar for whichever mode is running */
   /* on the note step the row can be cleared and started again */
-  #app[data-mode="draw"][data-draw="3"] #btnClear{display:inline-flex;}
+  #app[data-mode="draw"][data-draw="4"] #btnClear{display:inline-flex;}
   #btnStep,#btnExit,#btnRedraw,#btnNums{display:none;}
   #app[data-mode="draw"] #btnSong,
   #app[data-mode="draw"] #btnVideo,
@@ -533,7 +546,7 @@
   #drawRow{display:none; flex-basis:100%; order:-1;
            justify-content:center; align-items:center;
            gap:clamp(.6rem,2vw,1.6rem); flex-wrap:wrap;}
-  #app[data-mode="draw"][data-draw="3"] #drawRow{display:flex;}
+  #app[data-mode="draw"][data-draw="4"] #drawRow{display:flex;}
   #drawPick{display:flex; justify-content:center;
             gap:clamp(.4rem,1.1vw,.9rem); flex-wrap:wrap;}
   #drawPick button{
@@ -1188,6 +1201,8 @@
       <g id="clefWrap" clip-path="url(#clefClip)">
         <image id="clefImg" x="0" y="0" width="1920" height="1080"></image>
       </g>
+      <g id="timeGuide"></g>
+      <g id="timeSig"></g>
       <g id="lineNums"></g>
       <g id="notes"></g>
       <g id="peek"></g>
@@ -1395,6 +1410,17 @@
   var SPACE = (LINES[4] - LINES[0]) / 4;       /* 126.13 */
   var HALF  = SPACE / 2;
   var CLEF_RIGHT = 419;
+  /* the meter: two numerals, each exactly two staff spaces tall, the upper one
+     filling the top half of the staff and the lower one the bottom half, which
+     is how a time signature is set. */
+  var TS_X = 503, TS_W = 112;
+  function fourStrokes(cx, top){
+    var h = 2 * SPACE, w = TS_W;
+    var x  = cx - w / 2;
+    var sx = x + w * 0.72;        /* where the upright stands */
+    var cy = top + h * 0.70;      /* and the crossbar crosses it */
+    return [[sx, top, x, cy], [x, cy, x + w, cy], [sx, top, sx, top + h]];
+  }
   /* One space, as in print and as in every other lesson. A head wider than a
      space lies on the line above and the line below at once, and then the eye
      cannot tell a note in a space from a note on a line, which is the one
@@ -1553,6 +1579,8 @@
   }
 
   /* ---- the staff stretches to whatever width the projector gives us ---- */
+  var tsEl = document.getElementById("timeSig");
+  var tsGuide = document.getElementById("timeGuide");
   function layout(){
     var w = stage.clientWidth, h = stage.clientHeight;
     if(!w || !h) return;
@@ -1569,6 +1597,15 @@
       numsEl.appendChild(num);
     }
     numsShown = false;
+    /* the meter, rebuilt with the staff so it follows the lines */
+    tsEl.innerHTML = "";
+    tsGuide.innerHTML = "";
+    [LINES[0], LINES[2]].forEach(function(top){
+      fourStrokes(TS_X, top).forEach(function(k){
+        tsEl.appendChild(svg("line", {x1:k[0], y1:k[1], x2:k[2], y2:k[3]}));
+        tsGuide.appendChild(svg("line", {x1:k[0], y1:k[1], x2:k[2], y2:k[3]}));
+      });
+    });
     LINES.forEach(function(y){
       var ln = svg("line", {"class":"staff-line", x1:0, y1:y, x2:vbW, y2:y});
       ln.style.setProperty("--w", vbW);
@@ -1576,7 +1613,10 @@
       guideLines.appendChild(svg("line", {x1:0, y1:y, x2:vbW, y2:y}));
     });
 
-    var first = CLEF_RIGHT + 160;
+    /* the meter stands between the clef and the first note, so the row begins
+       further along than it used to. The count of places is capped at MAXN, so
+       this costs spacing, never a place and never the size of a note. */
+    var first = CLEF_RIGHT + 225;
     var last  = vbW - 120;
     var span  = last - first;
     /* slots never move once chosen, so adding a note never shifts the ones before it */
@@ -2204,7 +2244,7 @@
   document.getElementById("btnClear").addEventListener("click", function(){
     if(inDraw()){
       /* a row being drawn starts again from one waiting note */
-      drawn[3] = false;
+      drawn[DRAW_STEPS.length - 1] = false;
       resetTrace();
       paintStage();
       return;
@@ -2408,10 +2448,10 @@
         if(busy){ return; }                      /* not in the middle of a drawing */
         /* once a note has been drawn, the next choice joins the row rather
            than wiping it, so a whole line can be built note by note */
-        var adding = inDraw() && drawStage === DRAW_STEPS.length - 1 && drawn[3];
+        var adding = inDraw() && drawStage === DRAW_STEPS.length - 1 && drawn[DRAW_STEPS.length - 1];
         if(!adding && drawKey === key){ return; }
         drawKey = key;
-        drawn[3] = false;                        /* the new note has not been drawn yet */
+        drawn[DRAW_STEPS.length - 1] = false;    /* the new note has not been drawn yet */
         if(adding){
           if(!addTrace(key)){ return; }
         } else {
@@ -2447,7 +2487,7 @@
       paintDrawVal();
       /* a note still in dots changes shape at once; once it has been drawn,
          the new value waits for the next note she picks */
-      if(inDraw() && !drawn[3]){ retraceLast(); }
+      if(inDraw() && !drawn[DRAW_STEPS.length - 1]){ retraceLast(); }
     });
   });
 
@@ -2999,6 +3039,64 @@
     })();
   }
 
+  /* step 3 — the meter. Six straight strokes: down, across, down, twice over.
+     What is drawn is what stays, so there is no handover to a printed sign. */
+  function tsLines(){ return Array.prototype.slice.call(tsEl.querySelectorAll("line")); }
+  function tsLen(el){
+    return Math.sqrt(Math.pow(el.x2.baseVal.value - el.x1.baseVal.value, 2) +
+                     Math.pow(el.y2.baseVal.value - el.y1.baseVal.value, 2));
+  }
+  function armTimeGuide(){
+    tsGuide.style.display = "block";
+    tsLines().forEach(function(el){
+      var len = tsLen(el);
+      el.style.transition = "none";
+      el.style.transitionDuration = "";
+      el.style.transitionDelay = "";
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+    });
+    try{ void tsEl.getBBox(); }catch(err){}
+    tsLines().forEach(function(el){ el.style.transition = ""; });
+  }
+  function clearTimeMask(){
+    tsGuide.style.display = "";
+    tsLines().forEach(function(el){
+      el.style.transition = "";
+      el.style.transitionDuration = "";
+      el.style.transitionDelay = "";
+      el.style.transitionTimingFunction = "";
+      el.style.strokeDasharray = "";
+      el.style.strokeDashoffset = "";
+    });
+  }
+  function runTimeDraw(after){
+    var els = tsLines();
+    if(!els.length){ if(after){ after(); } return; }
+    armTimeGuide();
+    var DUR = 640, GAP = 200;
+    els.forEach(function(el, k){
+      el.style.transitionTimingFunction = "linear";
+      el.style.transitionDuration = DUR + "ms";
+      el.style.transitionDelay = (k * (DUR + GAP)) + "ms";
+      el.style.strokeDashoffset = "0";
+    });
+    markerOn(true);
+    var t0 = Date.now(), total = els.length * (DUR + GAP);
+    (function step(){
+      var t = Date.now() - t0;
+      var k = Math.min(els.length - 1, Math.floor(t / (DUR + GAP)));
+      var local = t - k * (DUR + GAP);
+      var q = Math.max(0, Math.min(1, local / DUR));
+      var el = els[k];
+      markerAt(el.x1.baseVal.value + (el.x2.baseVal.value - el.x1.baseVal.value) * q,
+               el.y1.baseVal.value + (el.y2.baseVal.value - el.y1.baseVal.value) * q);
+      markerOn(local <= DUR);     /* the pen lifts between one stroke and the next */
+      if(t < total && inDraw()){ drawRaf = requestAnimationFrame(step); }
+      else { stopMarker(); tsGuide.style.display = ""; if(after){ after(); } }
+    })();
+  }
+
   function armClefGuide(){
     var len = clefInk.getTotalLength();
     clefInk.style.strokeDasharray = len;
@@ -3103,7 +3201,7 @@
   var busy = false;                           /* an animation is running */
   var eyebrow = document.getElementById("eyebrow");
   var EYEBROW_HOME = eyebrow.textContent;
-  var STEP_WORD = ["רִאשׁוֹן","שֵׁנִי","שְׁלִישִׁי"];
+  var STEP_WORD = ["רִאשׁוֹן","שֵׁנִי","שְׁלִישִׁי","רְבִיעִי"];
 
   /* the note the demonstration draws. It starts on the lesson's own note and
      Hani may move it to any of the seven. */
@@ -3114,6 +3212,7 @@
     "הוֹצִיאוּ לוּחַ מָחִיק וְטוּשׁ",
     "צַיְּרוּ חַמְשָׁה",
     "צַיְּרוּ מַפְתֵּחַ סוֹל",
+    "צַיְּרוּ אֶת הַמִּשְׁקָל 4/4",
     "צַיְּרוּ אֶת " + NOTES[LESSON].he
   ];
 
@@ -3121,7 +3220,7 @@
     markDone("btnDraw");
     stopClicker();
     closePiano();
-    drawn = [false, false, false, false];
+    drawn = [false, false, false, false, false];
     busy = false;
     showNums(false);
     resetStaffDraw(true);
@@ -3156,7 +3255,7 @@
       eyebrow.textContent = "מְצַיְּרִים בַּלּוּחַ · מִתְכּוֹנְנִים";
       btnStep.textContent = "מַתְחִילִים";
     } else {
-      eyebrow.textContent = "מְצַיְּרִים בַּלּוּחַ · שָׁלָב " + STEP_WORD[drawStage - 1] + " מִתּוֹךְ שְׁלוֹשָׁה";
+      eyebrow.textContent = "מְצַיְּרִים בַּלּוּחַ · שָׁלָב " + STEP_WORD[drawStage - 1] + " מִתּוֹךְ אַרְבָּעָה";
       btnStep.textContent = !drawn[drawStage] ? "בּוֹאוּ נְצַיֵּר יַחַד"
                           : (drawStage === DRAW_STEPS.length - 1 ? "סִיּוּם" : "הַבָּא");
     }
@@ -3172,6 +3271,7 @@
       var done = function(){ busy = false; lastStepAt = Date.now(); paintStage(); };
       if(drawStage === 1){ runStaffDraw(done); }
       else if(drawStage === 2){ runClefDraw(done); }
+      else if(drawStage === 3){ runTimeDraw(done); }
       else {
         traced = true;
         var t = gNotes.querySelector(".trace:not(.go)");
@@ -3196,6 +3296,7 @@
     app.dataset.draw = String(drawStage);
     if(drawStage !== 1){ showNums(false); }
     if(drawStage === 2){ armClefGuide(); }
+    if(drawStage === 3){ armTimeGuide(); }
     paintStage();
   }
 
@@ -3204,7 +3305,8 @@
     drawn[drawStage] = false;
     if(drawStage === 1){ resetStaffDraw(true); }
     else if(drawStage === 2){ armClefGuide(); }
-    else if(drawStage === 3){
+    else if(drawStage === 3){ armTimeGuide(); }
+    else if(drawStage === 4){
       var last = noteEls[noteEls.length - 1];
       if(noteEls.length > 1 && last){ last.classList.remove("go"); traced = false; }
       else { resetTrace(); }
@@ -3243,6 +3345,7 @@
     stopMarker();
     resetStaffDraw(true);
     clearClefMask();
+    clearTimeMask();
     delete app.dataset.mode;
     delete app.dataset.draw;
     eyebrow.textContent = EYEBROW_HOME;
@@ -4241,7 +4344,7 @@
   function qStaff(items, wide){
     var cnt = items.length;
     var span = wide ? 620 : 300;
-    var x0 = 620, px = [];
+    var x0 = 660, px = [];
     for(var i = 0; i < cnt; i++){ px.push(cnt > 1 ? x0 + i * (span / (cnt - 1)) : x0); }
     /* The clef is clipped to x 88..428, y 60..1040 in the lesson's own
        drawing, so the frame has to reach that far or its top is cut off.
@@ -4257,6 +4360,7 @@
         stroke:"#111", "stroke-width":14, "stroke-linecap":"round"}));
     });
     s.appendChild(svg("use", {href:"#clefWrap"}));
+    s.appendChild(svg("use", {href:"#timeSig"}));
     items.forEach(function(it, i){
       var x = px[i];
       var g = buildNote(it.key, x, it.dur || "quarter");
@@ -4452,8 +4556,10 @@
   var rTonesEl = document.getElementById("rTones");
   /* two lines fill a projector screen at the size a class can read from the
      back of the room, and nothing has to scroll while they read */
-  var R_ROWS = 2, R_BARS = 3, R_PER = 4, RX0 = 470, RBW = 190;
-  var RX1 = RX0 + R_BARS * R_PER * RBW;
+  var R_ROWS = 2, R_BARS = 3, R_PER = 4, RX0 = 620;
+  /* the staff ends where it always did; only the room for the meter is taken
+     out of the spacing, so nothing on the sheet changes size */
+  var RX1 = 2750, RBW = (RX1 - RX0) / (R_BARS * R_PER);
   var rKeys = (typeof KEYS !== "undefined" && KEYS.length) ? KEYS.slice() : [LESSON];
   var rDurs = ["quarter", "half", "whole"];
   var rLines = [];                 /* per line: its notes, in reading order */
@@ -4502,6 +4608,7 @@
           stroke:"#000", "stroke-width":14}));
       });
       s.appendChild(svg("use", {href:"#clefWrap"}));
+      s.appendChild(svg("use", {href:"#timeSig"}));
       for(var b = 0; b <= R_BARS; b++){
         var bx = RX0 + b * R_PER * RBW;
         s.appendChild(svg("line", {x1:bx, y1:LINES[0], x2:bx, y2:LINES[4],
